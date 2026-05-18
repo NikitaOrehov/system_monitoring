@@ -23,15 +23,14 @@ WebServer::~WebServer() {
 
 void WebServer::run() {
     server_->Get("/", [](const httplib::Request&, httplib::Response& res) {
-        res.set_content(readFile("frontend/dist/index.html"), "text/html; charset=utf-8");
+        res.set_content(readFile("../frontend/dist/index.html"), "text/html; charset=utf-8");
     });
     server_->Get("/style.css", [](const httplib::Request&, httplib::Response& res) {
-        res.set_content(readFile("frontend/dist/style.css"), "text/css");
+        res.set_content(readFile("../frontend/dist/style.css"), "text/css");
     });
     server_->Get("/app.js", [](const httplib::Request&, httplib::Response& res) {
-        res.set_content(readFile("frontend/dist/app.js"), "application/javascript");
+        res.set_content(readFile("../frontend/dist/app.js"), "application/javascript");
     });
-
     server_->Get("/data", [this](const httplib::Request&, httplib::Response& res) {
         auto snap = collector_.getSnapshot();
         res.set_content(snapshotToJson(snap), "application/json");

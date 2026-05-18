@@ -145,30 +145,34 @@ namespace {
         if (!statFile) return false;
         std::string line;
         if (!std::getline(statFile, line)) return false;
-        std::istringstream ss(line);
-        ss >> proc.pid;
-        std::string comm;
-        if (ss.peek() == ' ') ss.ignore();
-        if (ss.peek() == '(') {
-            ss.ignore();
-            std::getline(ss, comm, ')');
-            proc.name = comm;
-        } else {
-            proc.name = "?";
+        
+        proc.pid = pid;
+        
+        size_t openPos = line.find('(');
+        size_t closePos = line.rfind(')');
+        if (openPos == std::string::npos || closePos == std::string::npos || openPos >= closePos) {
+            return false;
         }
-        char state;
-        ss >> state;
-        proc.state = state;
-        for (int i = 0; i < 10; ++i) {
-            std::string dummy;
-            ss >> dummy;
-        }
+        proc.name = line.substr(openPos + 1, closePos - openPos - 1);
+        
+        std::string remaining = line.substr(closePos + 1);
+        std::istringstream ss(remaining);
+        
+        char st;
+        ss >> st;
+        proc.state = st;
+        
+        std::string dummy;
+        for (int i = 0; i < 10; ++i) ss >> dummy;
+        
         uint64_t utime, stime;
         ss >> utime >> stime;
         ticks = utime + stime;
+        
         std::string statusPath = "/proc/" + std::to_string(pid) + "/status";
         std::ifstream statusFile(statusPath);
         if (!statusFile) return true;
+        
         proc.user = "unknown";
         proc.rss_kb = 0;
         std::string statusLine;
@@ -264,10 +268,13 @@ void Collector::updateLoop() {
     constexpr auto interval = seconds(1);
     while (running_) {
         auto start = steady_clock::now();
-        auto oldCpuStats = std::move(prevCpuStats_);
+        
+        auto oldCpuStats = prevCpuStats_;
+        
         updateCPU();
         updateMemory();
         updateProcesses(oldCpuStats, prevCpuStats_);
+        
         auto elapsed = steady_clock::now() - start;
         auto sleepTime = interval - duration_cast<microseconds>(elapsed);
         if (sleepTime > microseconds(0))
